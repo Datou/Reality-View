@@ -36,18 +36,19 @@ class Ground:
         self.lines={1:[],-1:[]}
         self.curb={1:[],-1:[]}
 
-    def draw(self,s,p,xy,floor):
-        if not p.reverse:
+    def draw(self,s,p,xy,floor,fresh=True):
+        if fresh and not p.reverse:
             for sign,lines in scan(s):
                 self.lines[sign].extend((x+p.x,a,b) for x,a,b in lines if b-a>2.4)
         c,sn=math.cos(p.theta),math.sin(p.theta)
         dx,dy=xy.unbind(-1)
         u,v=dx*c+dy*sn+p.x,-dx*sn+dy*c+p.y
-        pts=s['origin']+s['dirs']*s['ranges'][...,None]
-        low=(pts[...,2]>.09)&(pts[...,2]<.21)&(s['ranges']<18)
-        rgb,ok=lookup(s['pano'],s['dirs'],s['focal'])
-        small=torch.cat([pts[low&ok],rgb[low&ok]],1).cpu().numpy()
-        small[:,:2]=p.world(small[:,:2])
+        if fresh:
+            pts=s['origin']+s['dirs']*s['ranges'][...,None]
+            low=(pts[...,2]>.09)&(pts[...,2]<.21)&(s['ranges']<18)
+            rgb,ok=lookup(s['pano'],s['dirs'],s['focal'])
+            small=torch.cat([pts[low&ok],rgb[low&ok]],1).cpu().numpy()
+            small[:,:2]=p.world(small[:,:2])
         for side,lines in self.lines.items():
             if len(lines)<4:continue
             a=np.asarray(lines)
@@ -65,8 +66,9 @@ class Ground:
             dist=torch.stack([(u-x).abs() for x in edges]).amin(0)
             stripe=torch.minimum(torch.where((d>=entry)&(d<=end),dist,1.),torch.where(row,(d-end).abs(),1.))
             floor=torch.lerp(floor,cuda([.91,.91,.92]),((.095-stripe)/.055).clamp(0,1)[...,None])
-            near=small[(side*small[:,1]>end+.04)&(side*small[:,1]<end+1.)]
-            if len(near):self.curb[side].append(near)
+            if fresh:
+                near=small[(side*small[:,1]>end+.04)&(side*small[:,1]<end+1.)]
+                if len(near):self.curb[side].append(near)
             if not self.curb[side]:continue
             h=np.concatenate(self.curb[side][-36:])
             if len(h)<20:continue
@@ -103,6 +105,7 @@ class Scene:
             if self.atlas is not None:self.atlas=SurfaceAtlas()
         self.tracks=self.tracker.step(frame['t'],frame['can']['speed'],frame['can']['yawRate'],packet(state),clear)
         self.bodies=[build(t) for t in self.tracks]
+        self.prepared=None
 
     def draw(self,layers,camera):
         image,solid,z,xy=layers
@@ -144,7 +147,13 @@ class Scene:
 
     def parking(self,s,net,camera,p,path,phase=None):
         P,K,_=camera
-        scene=DriveView(s,net)
+        # A camera drag must not count as another measurement.
+        fresh=getattr(self,'prepared',None) is not s
+        if fresh:
+            self.view=DriveView(s,net)
+            self.prepared=s
+        scene=self.view
+        scene.layers.clear()
         x,z,_=scene.query(scene.state,(cuda(P),float(K[0,0]),360,640))
         near=x[33:35].norm(dim=0)<5.5
         img=scene.compose(net,x,z,None,torch.zeros((*z.shape,3),device=z.device,dtype=torch.uint8),pavement(x,near))
@@ -153,14 +162,20 @@ class Scene:
         # even in chase mode so switching the camera does not reset history.
         tex=x[:3].permute(1,2,0)
         visible=(x[14]>.5)&~solid
-        base=tex[visible].median(0).values if visible.any() else tex.reshape(-1,3).median(0).values
+        # In the initial blind spot use road samples along the vehicle axis.
+        # A global median can be dominated by grass on both sides of an aisle.
+        local=visible&(xy[...,0].abs()<1.55)&(xy[...,1].abs()<9)
+        samples=tex[local] if self.atlas is not None else tex[visible]
+        if len(samples)<32:samples=tex[visible]
+        base=samples.median(0).values if len(samples) else tex.reshape(-1,3).median(0).values
         support=visible&((tex-base).abs().amax(2)<.055)
         floor=torch.where(support[...,None],.25*tex+.75*base,base)
         if self.atlas is not None:
-            self.atlas.update(s,p)
-            self.atlas.upper_update(s,p)
+            if fresh:
+                self.atlas.update(s,p)
+                self.atlas.upper_update(s,p)
             floor=self.atlas.project(p,xy,floor)
-        floor=self.ground.draw(s,p,xy,floor)
+        floor=self.ground.draw(s,p,xy,floor,fresh)
         if P[2,2]<-.85:
             solid=solid&((x[35]-z)>.24)
             img=torch.where(solid[...,None],img,(floor*255).round().byte())

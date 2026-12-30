@@ -81,7 +81,9 @@ class SurfaceAtlas:
         # Fill narrow holes only from nearby supported texels.
         reduced=F.avg_pool2d(rgb,8,8)
         wide=sample(F.avg_pool2d(reduced,7,1,3))
-        fallback=torch.where(wide[:,:,3:]>.15,wide[:,:,:3]/wide[:,:,3:].clamp_min(.01),fallback)
+        # Wide fills near the ego can pull kerb and grass colours onto the road.
+        supported=(wide[:,:,3:]>.15)&(xy.norm(dim=2,keepdim=True)>5.)
+        fallback=torch.where(supported,wide[:,:,:3]/wide[:,:,3:].clamp_min(.01),fallback)
         low=sample(F.avg_pool2d(rgb,9,4,4))
         filled=torch.where(low[:,:,3:]>.22,low[:,:,:3]/low[:,:,3:].clamp_min(.01),fallback)
         return torch.where(value[:,:,3:]>.95,value[:,:,:3]/value[:,:,3:].clamp_min(.01),filled)

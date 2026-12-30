@@ -4,6 +4,8 @@ Six RGB cameras, a 128-channel LiDAR and CAN motion feed a shared FusionNet enco
 
 [Parking comparison · normal speed · MP4](rv/media/parking-fv-rv-1x.mp4) · [Architecture / 模型架构](rv/RV_ARCHITECTURE.md) · [Run the parking experiment](rv/evaluation/ENTRY_RV.md)
 
+**Interactive simulator.** Follow the [setup instructions](rv/evaluation/ENTRY_RV.md) and run `python -B rv/evaluation/parking_web.py`. Open `http://127.0.0.1:8795/`. Switch between reconstructed RV and BEV perception, drag to orbit or tilt, and double-click to resume the automatic parking camera.
+
 ![Shared perception, driving policy and display](rv/media/parking-architecture.svg)
 
 The upper view is a crop of a filmed FSD display, slowed to compensate for the source’s 3× speed label. The lower view is our 640×360 simulation at 5 sensor updates per second. The two scenes are aligned at the start of the overhead transition. The final hold is marked.

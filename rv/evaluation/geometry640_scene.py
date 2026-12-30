@@ -1,6 +1,6 @@
 """Native-resolution metric surfaces from the camera/LiDAR ring, aligned to current ego."""
 import ctypes
-from functools import lru_cache
+from functools import lru_cache, cached_property
 
 import cv2
 import numpy as np
@@ -17,9 +17,6 @@ class View:
         pose, self.K, _ = orbit_camera(yaw) if camera is None else camera
         self.origin = pose[:3, 3]
         self.R = pose[:3, :3]
-        y, x = np.mgrid[:H, :W].astype(F)
-        self.rays = np.stack([(x+.5-W/2)/self.K[0, 0], (y+.5-H/2)/self.K[1, 1],
-                              np.ones_like(x)], -1) @ self.R.T
         self.image = np.zeros((H, W, 3), np.uint8)
         self.z = np.full((H, W), 1e4, F)
         self.owner = np.zeros((H, W), np.uint8)
@@ -27,6 +24,13 @@ class View:
         self.draw.restype = None
         self.draw.argtypes = [ctypes.c_int]*2 + [ctypes.c_void_p]*3 + [ctypes.c_int, ctypes.c_void_p,
                                                                      ctypes.c_int, ctypes.c_int]
+
+    @cached_property
+    def rays(self):
+        # Mesh-only passes (ego, surrounding cars and target) use no ray grid.
+        y, x = np.mgrid[:H, :W].astype(F)
+        return np.stack([(x+.5-W/2)/self.K[0, 0], (y+.5-H/2)/self.K[1, 1],
+                         np.ones_like(x)], -1) @ self.R.T
 
     def project(self, points):
         p = (points - self.origin) @ self.R

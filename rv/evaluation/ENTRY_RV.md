@@ -13,6 +13,14 @@ npm --prefix simulator run dev -- --host 127.0.0.1 --port 5189
 
 ```powershell
 ./rv/evaluation/prepare_drive_view.ps1
+python -B rv/evaluation/parking_web.py
+```
+
+打开 [本地交互页](http://127.0.0.1:8795/)，点“开始泊车”。左右拖动改变方位，上下拖动改变俯角，双击恢复自动视角。右上角可切换 RV 和 BEV。控制和显示各自运行在独立线程。每次打开页面连接的是同一个本地仿真实例，暂停后还能旋转。关闭网页不会终止服务，在启动服务的终端按 Ctrl+C 结束。
+
+交互测试命令为 `node rv/evaluation/test_parking_web.mjs`，测试会重置仿真。要离线生成比较图、录像并测速，另开 PowerShell 运行以下命令。
+
+```powershell
 ./rv/evaluation/run_entry.ps1 -Name garden1 -Seed 552819 -Side right -Benchmark -Python (Get-Command python).Source
 ```
 

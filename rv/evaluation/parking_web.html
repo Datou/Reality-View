@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Reality View · 自动泊车</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1119;color:#f0f5fc;font:15px "Segoe UI","Microsoft YaHei",sans-serif}
+main{width:min(1050px,94vw,calc((100vh - 222px)*1.78));min-width:min(94vw,650px);margin:clamp(14px,3vh,36px) auto}
+header,nav,.row,.tools,.tabs,.status,.modes{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,nav,.row{justify-content:space-between}header{margin-bottom:16px}h1{font:650 25px "Segoe UI",sans-serif;letter-spacing:-.6px;margin:0}h1 span{color:#a1b2c7;font:400 16px "Microsoft YaHei",sans-serif;border-left:1px solid #364352;padding-left:15px;margin-left:14px}
+button{background:#1b2838;color:#d5dfea;border:1px solid #324153;cursor:pointer;font:inherit;font-size:14px;border-radius:9px;padding:10px 16px;transition:background .15s}
+button:hover{background:#2b415c}button:focus-visible{outline:2px solid #73c4ff}button:disabled{opacity:.5;cursor:default}
+.tabs,.modes{gap:3px;padding:3px;background:#121d2b;border-radius:11px;border:1px solid #29384b}
+.tabs button,.modes button{border:0;background:transparent;padding:8px 18px;font-weight:550;color:#acc0d8}
+.tabs button.on,.modes button.on{background:#2b415e;color:white}.tabs button.on{background:#254b70;color:#bfe8ff}
+.tabs button:hover,.modes button:hover{color:white}
+figure{margin:0;position:relative;border-radius:15px;overflow:hidden;box-shadow:0 4px 24px #0004;background:#121d2c}
+img{width:100%;display:block;aspect-ratio:16/9;user-select:none;touch-action:none;cursor:grab}
+img:active{cursor:grabbing}
+.tag,.angle{position:absolute;pointer-events:none;background:#08121edb;display:flex;align-items:center;gap:9px;backdrop-filter:blur(8px);padding:8px 14px;border-radius:8px;top:14px;font-size:13px}
+.tag{left:14px}.angle{right:14px;font-variant-numeric:tabular-nums}.led{background:#72e0bc;border-radius:50%;width:8px;height:8px}
+.status{border-top:1px solid #26364a;padding-top:13px;justify-content:space-between;color:#acbcd0;font-size:13px}
+#stats{font-variant-numeric:tabular-nums}.tools{gap:8px}nav{margin:16px 0}#play{background:#78e2c3;color:#082821;font-weight:bold;min-width:116px;border-color:transparent}
+#play:hover{background:#9ff0d9}#speed{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}#hint{color:#a2b5ce}
+#legend{color:#acc0d8;font-size:13px;padding:12px 0 0;text-align:center}
+a{color:#8dccff;text-decoration:none}a:hover{text-decoration:underline}
+@media(max-width:740px){h1{font-size:22px}h1 span{font-size:13px;padding-left:9px;margin-left:9px}button,.tabs button,.modes button{padding:8px 10px;font-size:13px}.tag,.angle{font-size:11px;top:7px;padding:5px 8px}.tag{left:7px}.angle{right:7px}nav{gap:12px}#stats{font-size:12px}}
+</style>
+<main>
+<header><h1>Reality View<span>自动泊车</span></h1>
+<div class="tabs" aria-label="显示模式"><button id="rv" class="on">RV 重建</button><button id="bev">BEV 感知</button></div></header>
+<figure>
+<img id="view" alt="正在连接仿真器" draggable="false">
+<div class="tag"><i class="led"></i><span id="phase">等待传感器</span></div><div class="angle" id="angle">640 × 360</div>
+</figure>
+<div id="legend" hidden>每格 5 m　 ·　 <b style="color:#ffb04f">车辆</b>　 <b style="color:#f57467">行人</b>　 <b style="color:#45ac86">植被</b>　 <b style="color:#99aac7">建筑及障碍物</b>　 <b style="color:#29a2ff">规划路径</b></div>
+<nav>
+<div class="tools"><button id="play" disabled>开始泊车</button><button id="reset">重新开始</button></div>
+<div class="modes" id="modes"><button id="auto" class="on">自动视角</button><button id="chase">跟车</button><button id="top">俯视</button></div>
+<div><span id="speed">0.0</span> km/h</div>
+</nav>
+<div class="status"><span id="hint">左右拖动旋转，上下拖动升降，双击恢复自动视角</span><span id="stats">正在连接本地 CUDA 服务</span>
+<a href="http://127.0.0.1:5189/" target="_blank" rel="noopener">打开道路模拟器 ↗</a></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const names={search:'寻找车位',stage:'已选车位',shift:'准备倒车',turn:'倒车转向',insert:'倒车入位',braking:'制动',parked:'已停稳',obstacle:'前方有障碍',no_clear_bay:'未找到空位'};
+let mode='rv',current=null,running=false,anchor=null,rev=-1,sending=false,pending=null;
+function show(){
+ if(!current)return;
+ const f=current,rv=mode==='rv';
+ const source=rv?'data:image/jpeg;base64,'+f.rv:'data:image/png;base64,'+f.bev;
+ if($('view').getAttribute('src')!==source)$('view').src=source;
+ $('view').style.cursor=rv?'grab':'default';
+ $('legend').hidden=rv;$('modes').style.visibility=rv?'visible':'hidden';
+ $('angle').textContent=rv?(f.auto?'自动':'自由')+'　'+Math.round(f.yaw)+'° / '+Math.round(f.pitch)+'°':'前方 ↑　·　40 × 22.5 m';
+ $('phase').textContent=(f.done?'':running?'仿真中 · ':'已暂停 · ')+(names[f.phase]||f.phase);
+ $('speed').textContent=f.speed.toFixed(1);
+ $('stats').textContent='F'+String(f.frame).padStart(3,'0')+'　·　仿真 '+((f.frame-4)/5).toFixed(1)+' s　·　RV '+f.ms+' ms';
+ $('play').disabled=f.done;$('play').textContent=f.done?'本次结束':running?'暂停':f.frame===4?'开始泊车':'继续泊车';
+ $('hint').textContent=rv?'左右拖动旋转，上下拖动升降，双击恢复自动视角':'BEV 显示同一帧的语义、占据和规划路径';
+ for(const id of ['rv','bev'])$(id).classList.toggle('on',id===mode);
+ $('auto').classList.toggle('on',f.auto);
+ $('chase').classList.toggle('on',!f.auto&&f.pitch===10);
+ $('top').classList.toggle('on',!f.auto&&f.pitch===90);
+}
+async function post(data){
+ const r=await fetch('/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+ if(!r.ok)throw Error('请求失败');
+}
+async function orbit(yaw,pitch){
+ pending={action:'orbit',yaw,pitch};
+ if(sending)return;
+ sending=true;
+ try{while(pending){const next=pending;pending=null;await post(next)}}finally{sending=false}
+}
+$('view').onpointerdown=e=>{
+ if(!current||mode!=='rv')return;
+ $('view').setPointerCapture(e.pointerId);
+ anchor={x:e.clientX,y:e.clientY,yaw:current.yaw,pitch:current.pitch};
+};
+$('view').onpointermove=e=>{
+ if(!anchor)return;
+ const scale=640/$('view').clientWidth;
+ orbit(anchor.yaw+(e.clientX-anchor.x)*.48*scale,anchor.pitch+(anchor.y-e.clientY)*.34*scale);
+};
+$('view').onlostpointercapture=()=>anchor=null;
+$('view').ondblclick=()=>{if(mode==='rv')post({action:'auto'})};
+$('play').onclick=async()=>{running=!running;await post({action:running?'play':'pause'});show()};
+$('reset').onclick=async()=>{
+ $('play').disabled=true;$('phase').textContent='仿真器重置中';current=null;
+ await post({action:'reset'});
+};
+$('top').onclick=()=>orbit(0,90);$('chase').onclick=()=>orbit(0,10);$('auto').onclick=()=>post({action:'auto'});
+for(const id of ['rv','bev'])$(id).onclick=()=>{mode=id;show()};
+window.onkeydown=e=>{if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();$('play').click()}};
+async function poll(){
+ for(;;){
+  try{
+   const r=await fetch('/frame/'+rev);const data=await r.json();
+   if(data.error)throw Error(data.error);
+   if(data.id!==undefined){rev=data.id;current=data;running=data.running;show()}
+  }catch(err){$('phase').textContent='连接出错 · '+err.message;await new Promise(r=>setTimeout(r,1300))}
+ }
+}
+poll();
+</script></html>
