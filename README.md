@@ -1,8 +1,14 @@
-# BEV Autonomy Lab
+# Reality View
 
-Camera–LiDAR BEV perception and local driving-policy research code extracted from the Brilliant course project.
+Six RGB cameras, a 128-channel LiDAR and CAN motion feed a shared FusionNet encoder. The driving policy reads semantic and occupancy grids. The display projects measured surfaces, tracked vehicles and learned features into a selectable virtual camera.
 
-This repository is a **secondary development based on the JevPilot autonomous-driving project** by Standard Agents. The released code keeps the project’s BEV/front-fusion training work, evaluation tools, inference service, trained checkpoints, and independent LiDAR geometry PoC. The JEV simulator and the unfinished Reality View pipeline are deliberately excluded.
+[Parking comparison · normal speed · MP4](rv/media/parking-fv-rv-1x.mp4) · [Architecture / 模型架构](rv/RV_ARCHITECTURE.md) · [Run the parking experiment](rv/evaluation/ENTRY_RV.md)
+
+![Shared perception, driving policy and display](rv/media/parking-architecture.svg)
+
+The upper view is a crop of a filmed FSD display, slowed to compensate for the source’s 3× speed label. The lower view is our 640×360 simulation at 5 sensor updates per second. The two scenes are aligned at the start of the overhead transition. The final hold is marked.
+
+This project builds on JevPilot by Standard Agents. The simulator remains an external dependency.
 
 ## Preview
 
@@ -18,7 +24,8 @@ The animated overview cycles through the closed-loop view, the BEV representatio
 
 - `bev/` contains the shared preprocessing/model definitions, BEV and front-fusion training code, evaluation scripts, HTTP inference service, and checkpoints.
 - `policy-net/` contains the small driving-policy encoder, PyTorch training script, and browser-runtime export code. No policy checkpoint is claimed as a deployment-ready model.
-- `lidar-poc/` contains the isolated LiDAR collider and visibility tests.
+- `rv/` includes the view decoder, sensor fusion, parking experiments and visual comparisons.
+- `drive-harness/` holds the local road controller modules used by the simulator experiments.
 
 ## Checkpoints
 
@@ -63,7 +70,7 @@ The perception and policy code was developed as a secondary development based on
 
 ## Scope and limitations
 
-This release is a research and teaching stack for sensor fusion and local policy learning. It does not provide a complete vehicle-control product, a safety case, or a finished Reality View implementation. The simulator-bound data-capture and closed-loop harness files were left out with the simulator.
+This research prototype is for simulation and teaching. The parking controller assumes a straight aisle with perpendicular stalls. The external simulator supplies the sensors and executes control commands.
 
 Training data, generated logs, and intermediate artifacts are intentionally excluded. The released checkpoints reproduce the recorded model configurations, while full retraining requires compatible datasets and a CUDA-capable PyTorch environment.
 
