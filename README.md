@@ -2,7 +2,7 @@
 
 Six RGB cameras, a 128-channel LiDAR and CAN motion feed a shared FusionNet encoder. The driving policy reads semantic and occupancy grids. The display projects measured surfaces, tracked vehicles and learned features into a selectable virtual camera.
 
-[Parking comparison · normal speed · MP4](rv/media/parking-fv-rv-1x.mp4) · [Architecture / 模型架构](rv/RV_ARCHITECTURE.md) · [Run the parking experiment](rv/evaluation/ENTRY_RV.md)
+[3× comparison](rv/media/parking-fv-rv-3x.mp4) · [Normal speed](rv/media/parking-fv-rv-1x.mp4) · [模块详解](rv/RV_ARCHITECTURE.md) · [逐步复现](rv/evaluation/ENTRY_RV.md) · [训练与盲测](rv/evaluation/SHARED_RV.md)
 
 ## Preview
 
@@ -16,11 +16,21 @@ Six RGB cameras, a 128-channel LiDAR and CAN motion feed a shared FusionNet enco
 
 The top panel shows a filmed FSD display. The bottom panel shows our simulation, with a translucent car marking the selected space and a blue ribbon tracing the planned path. The two cameras start rising together. The scenes and parking durations differ, so the lower panel holds its final frame after parking. The 3× version keeps the source footage at its recorded speed. The normal-speed version slows that footage to one third.
 
-Follow the [setup instructions](rv/evaluation/ENTRY_RV.md), run `python -B rv/evaluation/parking_web.py` and open `http://127.0.0.1:8795/`.
-
 ## Architecture
 
 ![Shared perception, driving policy and display](rv/media/parking-architecture.svg)
+
+[Follow one parking maneuver through all ten modules](rv/RV_ARCHITECTURE.md). The walkthrough traces sensor measurements into a driving command and two camera views. It includes a frame-by-frame example, source links and a comparison against the simulator reference.
+
+## Reproduce the model
+
+The [public quickstart](rv/evaluation/ENTRY_RV.md) needs a CUDA GPU and the included weights. After installing the Python dependencies, run this command from the repository root.
+
+```powershell
+python -B rv/evaluation/quickstart.py --train-step
+```
+
+It generates an eight-frame sensor log, checks the driving output across camera angles and writes two 640 × 360 images and a report to `out/check/shared-rv/quickstart/`. The training step runs in memory. The full closed-loop experiment requires access to the separate private simulator. The [training guide](rv/evaluation/SHARED_RV.md) lists the historical recordings required for retraining. Those recordings are not included.
 
 ## Contents
 
