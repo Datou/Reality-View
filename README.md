@@ -4,23 +4,23 @@ Six RGB cameras, a 128-channel LiDAR and CAN motion feed a shared FusionNet enco
 
 [Parking comparison · normal speed · MP4](rv/media/parking-fv-rv-1x.mp4) · [Architecture / 模型架构](rv/RV_ARCHITECTURE.md) · [Run the parking experiment](rv/evaluation/ENTRY_RV.md)
 
-**Interactive simulator.** Follow the [setup instructions](rv/evaluation/ENTRY_RV.md) and run `python -B rv/evaluation/parking_web.py`. Open `http://127.0.0.1:8795/`. Switch between reconstructed RV and BEV perception, drag to orbit or tilt, and double-click to resume the automatic parking camera.
-
-![Shared perception, driving policy and display](rv/media/parking-architecture.svg)
-
-The upper view is a crop of a filmed FSD display, slowed to compensate for the source’s 3× speed label. The lower view is our 640×360 simulation at 5 sensor updates per second. The two scenes are aligned at the start of the overhead transition. The final hold is marked.
-
-This project builds on JevPilot by Standard Agents. The simulator remains an external dependency.
-
 ## Preview
 
-The screenshot shows the current sensor-fusion view with the navigation summary inside the NAVI panel, nearby traffic, and a red traffic light.
+![Reality View showing the parked car from a rotated overhead camera](docs/rv-orbit.png)
 
-![BEV sensor-fusion overview](docs/overview.png)
+**Interactive RV.** The parking simulator is paused after reversing into a space. The camera has been rotated to 49° yaw and 70° downward pitch. Drag to orbit or tilt, double-click to resume the automatic camera, or select **BEV** to inspect the same sensor frame.
 
-The animated overview cycles through the closed-loop view, the BEV representation, and the LiDAR point cloud.
+![Reality View follows the car into the parking lot, switches to an overhead view and shows the reverse maneuver](docs/rv-parking.gif)
 
-![BEV and LiDAR perception overview](docs/perception-overview.gif)
+**Automatic parking · 640 × 360 · 3× playback.** The translucent vehicle marks the selected space. The blue ribbon shows the planned path. The camera rises as the car shifts into reverse.
+
+In the [normal-speed comparison](rv/media/parking-fv-rv-1x.mp4), the upper view is a filmed FSD display slowed to compensate for the source’s 3× speed label. The lower view is Reality View at 5 sensor updates per second. The scenes are aligned at the start of the overhead transition. The final hold is marked.
+
+Follow the [setup instructions](rv/evaluation/ENTRY_RV.md), run `python -B rv/evaluation/parking_web.py` and open `http://127.0.0.1:8795/`.
+
+## Architecture
+
+![Shared perception, driving policy and display](rv/media/parking-architecture.svg)
 
 ## Contents
 
