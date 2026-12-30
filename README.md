@@ -10,11 +10,11 @@ Six RGB cameras, a 128-channel LiDAR and CAN motion feed a shared FusionNet enco
 
 **Driving simulator.** The main view follows the car. The four panels on the left show navigation, Reality View, the front camera and LiDAR. Drag in the Reality View panel to rotate or tilt the camera, double-click to recenter, or select **BEV** for a bird's-eye view.
 
-![Reality View follows the car into the parking lot, switches to an overhead view and shows the reverse maneuver](docs/rv-parking.gif)
+[![FSD dashboard footage above the Reality View parking simulation, both at 3× speed](docs/fv-rv-3x.webp)](rv/media/parking-fv-rv-3x.mp4)
 
-**Automatic parking · 640 × 360 · 3× playback.** The translucent vehicle marks the selected space. The blue ribbon shows the planned path. The camera rises as the car shifts into reverse.
+**FSD FV and Reality View · 3× playback.** [Watch the 3× video](rv/media/parking-fv-rv-3x.mp4) · [Watch at normal speed](rv/media/parking-fv-rv-1x.mp4)
 
-In the [normal-speed comparison](rv/media/parking-fv-rv-1x.mp4), the upper view is a filmed FSD display slowed to compensate for the source’s 3× speed label. The lower view is Reality View at 5 sensor updates per second. The scenes are aligned at the start of the overhead transition. The final hold is marked.
+The top panel shows a filmed FSD display. The bottom panel shows our simulation, with a translucent car marking the selected space and a blue ribbon tracing the planned path. The two cameras start rising together. The scenes and parking durations differ, so the lower panel holds its final frame after parking. The 3× version keeps the source footage at its recorded speed. The normal-speed version slows that footage to one third.
 
 Follow the [setup instructions](rv/evaluation/ENTRY_RV.md), run `python -B rv/evaluation/parking_web.py` and open `http://127.0.0.1:8795/`.
 
