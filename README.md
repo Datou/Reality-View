@@ -6,9 +6,9 @@ Six RGB cameras, a 128-channel LiDAR and CAN motion feed a shared FusionNet enco
 
 ## Preview
 
-![Reality View showing the parked car from a rotated overhead camera](docs/rv-orbit.png)
+![Full driving simulator with navigation, Reality View, front camera, LiDAR and driving controls](docs/rv-driving.png)
 
-**Interactive RV.** The parking simulator is paused after reversing into a space. The camera has been rotated to 49° yaw and 70° downward pitch. Drag to orbit or tilt, double-click to resume the automatic camera, or select **BEV** to inspect the same sensor frame.
+**Driving simulator.** The main view follows the car. The four panels on the left show navigation, Reality View, the front camera and LiDAR. Drag in the Reality View panel to rotate or tilt the camera, double-click to recenter, or select **BEV** for a bird's-eye view.
 
 ![Reality View follows the car into the parking lot, switches to an overhead view and shows the reverse maneuver](docs/rv-parking.gif)
 
